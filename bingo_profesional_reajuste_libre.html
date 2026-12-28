@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gran Sala de Bingo Profesional · 90 Bolas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@600;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #18181b 0%, #09090b 65%, #050507 100%);
+      color: #f4f4f5;
+      min-height: 100vh;
+    }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+    .gold-gradient { background: linear-gradient(135deg, #f59e0b 0%, #fde047 50%, #d97706 100%); }
+    .gold-text {
+      background: linear-gradient(135deg, #fde047 0%, #f59e0b 55%, #fbbf24 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .glass-card {
+      background: rgba(24, 24, 27, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .bingo-ball-3d {
+      background: radial-gradient(circle at 30% 25%, #ffffff 0%, #fef08a 25%, #f59e0b 75%, #92400e 100%);
+      box-shadow: 0 18px 40px -10px rgba(245, 158, 11, 0.55), inset 0 -8px 18px rgba(0, 0, 0, 0.45);
+    }
+    .bingo-ball-inner {
+      background: radial-gradient(circle at 35% 35%, #ffffff 0%, #f4f4f5 80%, #d4d4d8 100%);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.45) rotate(-18deg); opacity: 0; }
+      70% { transform: scale(1.08) rotate(4deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .animate-ball { animation: popIn 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+    .board-cell-active {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #052e16;
+      font-weight: 900;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.45);
+      border-color: #6ee7b7;
+    }
+    .board-cell-last {
+      background: linear-gradient(135deg, #fde047 0%, #f59e0b 100%);
+      color: #18181b;
+      font-weight: 900;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.8);
+      border-color: #fef9c3;
+      transform: scale(1.06);
+    }
+    .ticket-grid { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #18181b; }
+    ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 9999px; }
+  </style>
+</head>
+<body class="pb-14 selection:bg-amber-500 selection:text-zinc-950">
+
+  <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50 hidden"></canvas>
+
+  <!-- Barra Superior -->
+  <header class="sticky top-0 z-40 border-b border-amber-500/20 bg-zinc-950/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl gold-gradient flex items-center justify-center text-zinc-950 font-black text-xl shadow-lg shadow-amber-500/25">🎱</div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-black tracking-tight uppercase gold-text">GRAN SALA DE BINGO ROYAL</h1>
+            <span id="room-status-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-code font-bold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">SALA ABIERTA</span>
+          </div>
+          <p class="text-xs text-zinc-400">90 Bolas · Reajuste Automático Libre (Sin Mínimos) · Motes Alicante Editables</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="openNicknamesModal()" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-xs font-black text-amber-300 flex items-center gap-1.5 transition cursor-pointer">
+          <span>✏️</span> <span>Editar Motes (1–90)</span>
+        </button>
+        <button onclick="openVoiceSettingsModal()" class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-zinc-200 flex items-center gap-1.5 transition cursor-pointer">
+          <span>🎙️</span> <span class="hidden sm:inline">Voz Locutor</span>
+        </button>
+        <button onclick="toggleSoundEffects()" id="btn-sfx-toggle" class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-amber-300 flex items-center gap-1.5 transition cursor-pointer">
+          <span>🔔</span> <span id="sfx-label">Sonido ON</span>
+        </button>
+        <button onclick="openNewGameModal()" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-black uppercase tracking-wider shadow-lg shadow-red-900/30 transition cursor-pointer">
+          🔄 Nueva Partida
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 pt-5 space-y-6">
+
+    <!-- PANEL DEL ENCARGADO: CONFIGURACIÓN LIBRE Y REAJUSTE AUTOMÁTICO -->
+    <section class="glass-card rounded-3xl p-4 sm:p-5 border-amber-500/35 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-3">
+        <div>
+          <h2 class="text-sm font-black uppercase tracking-wider text-amber-300 flex items-center gap-2">
+            <span>⚙️</span> Control del Encargado (Sin Mínimos · Reajuste Automático)
+          </h2>
+          <p class="text-xs text-zinc-400">Pon el precio y cuántos cartones vendes — o escribe directamente el dinero total recaudado. Todo se recalcula al instante.</p>
+        </div>
+        <div class="flex items-center gap-2 bg-zinc-950 p-1 rounded-xl border border-zinc-800 text-[11px]">
+          <button id="mode-btn-qty" onclick="setCalcMode('qty')" class="px-3 py-1.5 rounded-lg font-black uppercase bg-amber-500 text-zinc-950 cursor-pointer transition">Por Precio y Cantidad</button>
+          <button id="mode-btn-total" onclick="setCalcMode('total')" class="px-3 py-1.5 rounded-lg font-bold uppercase text-zinc-400 hover:text-white cursor-pointer transition">Por Dinero Recaudado</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+        <!-- Precio del cartón (sin mínimo) -->
+        <div>
+          <label class="block text-[10px] uppercase text-zinc-400 font-bold mb-1">Precio Cartón (€)</label>
+          <input id="input-ticket-price" type="number" min="0" step="any" value="2" oninput="onPriceOrQtyChange()"
+            class="w-full bg-zinc-950 border border-zinc-700 focus:border-amber-400 focus:outline-none rounded-xl px-3 py-2 text-sm font-mono-code font-bold text-white" />
+          <div class="flex gap-1 mt-1.5">
+            <button onclick="setQuickPrice(0.5)" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[10px] font-mono-code text-zinc-300 cursor-pointer">0.5€</button>
+            <button onclick="setQuickPrice(1)" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[10px] font-mono-code text-zinc-300 cursor-pointer">1€</button>
+            <button onclick="setQuickPrice(2)" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[10px] font-mono-code text-zinc-300 cursor-pointer">2€</button>
+            <button onclick="setQuickPrice(5)" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[10px] font-mono-code text-zinc-300 cursor-pointer">5€</button>
+          </div>
+        </div>
+
+        <!-- Cartones vendidos (sin mínimo) -->
+        <div>
+          <label class="block text-[10px] uppercase text-zinc-400 font-bold mb-1">Cartones Vendidos</label>
+          <input id="input-tickets-sold" type="number" min="0" step="any" value="20" oninput="onPriceOrQtyChange()"
+            class="w-full bg-zinc-950 border border-zinc-700 focus:border-amber-400 focus:outline-none rounded-xl px-3 py-2 text-sm font-mono-code font-bold text-white" />
+          <div class="flex gap-1 mt-1.5">
+            <button onclick="adjustSoldTickets(-1)" class="px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[10px] font-mono-code text-zinc-300 cursor-pointer">-1</button>
+            <button onclick="adjustSoldTickets(1)" class="px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[10px] font-mono-code text-zinc-300 cursor-pointer">+1</button>
+            <button onclick="adjustSoldTickets(5)" class="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-[10px] font-mono-code text-amber-300 cursor-pointer">+5</button>
+            <button onclick="adjustSoldTickets(10)" class="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-[10px] font-mono-code text-amber-300 cursor-pointer">+10</button>
+          </div>
+        </div>
+
+        <!-- Dinero total recaudado (editable libremente) -->
+        <div>
+          <label class="block text-[10px] uppercase text-amber-300 font-bold mb-1">Total Recaudado (€)</label>
+          <input id="input-total-money" type="number" min="0" step="any" value="40" oninput="onTotalMoneyChange()"
+            class="w-full bg-zinc-950 border border-amber-500/50 focus:border-amber-400 focus:outline-none rounded-xl px-3 py-2 text-sm font-mono-code font-black text-amber-300" />
+          <div class="text-[10px] text-zinc-500 mt-1.5">Sin mínimo · Editable</div>
+        </div>
+
+        <!-- Porcentaje Línea -->
+        <div>
+          <label class="block text-[10px] uppercase text-emerald-400 font-bold mb-1">% Línea (reajuste auto)</label>
+          <input id="input-pct-linea" type="number" min="0" max="100" step="any" value="25" oninput="onPctChange('linea')"
+            class="w-full bg-zinc-950 border border-emerald-500/40 focus:border-emerald-400 focus:outline-none rounded-xl px-3 py-2 text-sm font-mono-code font-bold text-emerald-300" />
+          <div class="text-[10px] text-zinc-500 mt-1.5" id="pct-linea-euro-hint">10,00 €</div>
+        </div>
+
+        <!-- Porcentaje Bingo -->
+        <div>
+          <label class="block text-[10px] uppercase text-amber-300 font-bold mb-1">% Bingo (reajuste auto)</label>
+          <input id="input-pct-bingo" type="number" min="0" max="100" step="any" value="65" oninput="onPctChange('bingo')"
+            class="w-full bg-zinc-950 border border-amber-500/40 focus:border-amber-400 focus:outline-none rounded-xl px-3 py-2 text-sm font-mono-code font-bold text-amber-300" />
+          <div class="text-[10px] text-zinc-500 mt-1.5" id="pct-bingo-euro-hint">26,00 €</div>
+        </div>
+
+        <!-- Porcentaje Sala / Bote -->
+        <div>
+          <label class="block text-[10px] uppercase text-zinc-400 font-bold mb-1">% Sala / Bote</label>
+          <input id="input-pct-house" type="number" min="0" max="100" step="any" value="10" oninput="onPctChange('house')"
+            class="w-full bg-zinc-950 border border-zinc-700 focus:border-zinc-400 focus:outline-none rounded-xl px-3 py-2 text-sm font-mono-code font-bold text-zinc-200" />
+          <div class="text-[10px] text-zinc-500 mt-1.5 flex justify-between">
+            <span id="pct-house-euro-hint">4,00 €</span>
+            <span id="pct-sum-badge" class="font-bold text-emerald-400">100%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MARCADOR GRANDE DE PREMIOS EN EUROS -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="glass-card rounded-2xl p-4 border-amber-500/30 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">💰 Recaudación Total</span>
+          <span id="badge-sold-count" class="px-2 py-0.5 rounded-md bg-zinc-800 text-amber-300 font-mono-code text-xs font-bold">20 cartones</span>
+        </div>
+        <div class="my-2">
+          <div id="display-total-collected" class="text-3xl sm:text-4xl font-black font-mono-code text-white">40,00 €</div>
+          <div id="display-price-breakdown" class="text-xs text-zinc-400 mt-0.5">20 × 2,00 € / cartón</div>
+        </div>
+        <div class="text-[11px] text-zinc-500 flex justify-between border-t border-zinc-800 pt-2">
+          <span>Sala / Bote (<span id="pct-house-lbl">10</span>%):</span>
+          <span id="display-house-cut" class="font-mono-code font-bold text-zinc-300">4,00 €</span>
+        </div>
+      </div>
+
+      <div id="card-prize-linea" class="glass-card rounded-2xl p-4 border-emerald-500/40 bg-gradient-to-br from-emerald-950/40 to-zinc-900/90 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black uppercase tracking-wider text-emerald-400">🏅 Premio LÍNEA (<span id="pct-linea-lbl">25</span>%)</span>
+          <span id="status-linea-badge" class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">EN JUEGO</span>
+        </div>
+        <div class="my-2">
+          <div class="text-xs text-emerald-200/80 font-semibold">Con Línea ganas:</div>
+          <div id="display-prize-linea" class="text-3xl sm:text-4xl font-black font-mono-code text-emerald-400">10,00 €</div>
+        </div>
+        <div class="text-[11px] text-emerald-200/70 border-t border-emerald-500/20 pt-2">5 números completos en una fila horizontal</div>
+      </div>
+
+      <div id="card-prize-bingo" class="glass-card rounded-2xl p-4 border-amber-400/50 bg-gradient-to-br from-amber-950/40 to-zinc-900/90 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black uppercase tracking-wider text-amber-300">🏆 Premio BINGO (<span id="pct-bingo-lbl">65</span>%)</span>
+          <span id="status-bingo-badge" class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40">EN JUEGO</span>
+        </div>
+        <div class="my-2">
+          <div class="text-xs text-amber-200/80 font-semibold">Con Bingo ganas:</div>
+          <div id="display-prize-bingo" class="text-3xl sm:text-4xl font-black font-mono-code gold-text">26,00 €</div>
+        </div>
+        <div class="text-[11px] text-amber-200/70 border-t border-amber-500/20 pt-2">Los 15 números completos del cartón</div>
+      </div>
+    </section>
+
+    <!-- ZONA CENTRAL: BOMBO + PROTOCOLO + PANEL 1-90 -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div class="lg:col-span-5 space-y-4">
+        <div class="glass-card rounded-3xl p-5 border-amber-500/30 text-center space-y-4">
+          <div class="flex items-center justify-between text-xs font-mono-code text-zinc-400">
+            <span>BOLAS EXTRAÍDAS: <strong id="drawn-count" class="text-white">0</strong> / 90</span>
+            <span>RESTANTES: <strong id="remaining-count" class="text-amber-400">90</strong></span>
+          </div>
+
+          <div class="flex flex-col items-center justify-center py-2">
+            <div id="current-ball-wrapper" class="w-40 h-40 sm:w-44 sm:h-44 rounded-full bingo-ball-3d flex items-center justify-center p-4 transition-transform">
+              <div class="w-full h-full rounded-full bingo-ball-inner flex flex-col items-center justify-center border-2 border-amber-500/40 px-2">
+                <span id="current-ball-number" class="text-5xl sm:text-6xl font-black text-zinc-950 tracking-tighter leading-none">--</span>
+                <span id="current-ball-nickname" class="text-[11px] font-extrabold uppercase text-amber-800 text-center leading-tight mt-1 line-clamp-2">SIN BOLA</span>
+                <span id="current-ball-sub" class="text-[9px] font-mono-code font-extrabold uppercase text-zinc-500 mt-0.5">ESPERANDO</span>
+              </div>
+            </div>
+            <p id="announcer-subtitle" class="mt-3 text-sm sm:text-base font-bold text-amber-200 min-h-[24px] px-2">Pulsa "Sacar Bola" o activa el sorteo automático</p>
+          </div>
+
+          <div class="bg-zinc-950/80 rounded-2xl p-2.5 border border-zinc-800">
+            <div class="text-[10px] font-mono-code uppercase text-zinc-500 mb-1.5 text-left px-1">Últimas bolas cantadas</div>
+            <div id="recent-balls-strip" class="flex items-center justify-center gap-2 min-h-[54px] overflow-x-auto py-1">
+              <span class="text-xs text-zinc-600 italic">Aún no ha salido ninguna bola</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+            <button id="btn-draw-ball" onclick="drawNextBall()" class="py-3.5 px-4 rounded-2xl gold-gradient hover:brightness-110 active:scale-[0.99] text-zinc-950 font-black text-sm uppercase tracking-wider shadow-xl shadow-amber-500/20 transition cursor-pointer flex items-center justify-center gap-2">
+              <span>🎱</span> SACAR BOLA
+            </button>
+            <button id="btn-auto-draw" onclick="toggleAutoDraw()" class="py-3.5 px-4 rounded-2xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-white font-black text-sm uppercase tracking-wider transition cursor-pointer flex items-center justify-center gap-2">
+              <span id="auto-draw-icon">▶️</span> <span id="auto-draw-text">AUTO (4s)</span>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 bg-zinc-950/70 px-3 py-2 rounded-xl border border-zinc-800/90 text-xs">
+            <label for="auto-speed-range" class="text-zinc-400 font-semibold">Velocidad Auto:</label>
+            <input id="auto-speed-range" type="range" min="2" max="10" step="1" value="4" oninput="updateAutoSpeedLabel(this.value)" class="accent-amber-400 flex-1 max-w-[140px] cursor-pointer" />
+            <span id="auto-speed-val" class="font-mono-code font-bold text-amber-300 w-8 text-right">4s</span>
+          </div>
+
+          <label class="flex items-center justify-between bg-zinc-950/70 px-3 py-2 rounded-xl border border-amber-500/25 text-xs cursor-pointer">
+            <span class="text-amber-200 font-semibold">🗣️ Cantar motes por voz</span>
+            <input id="chk-classic-rhymes" type="checkbox" checked onchange="syncRhymeCheckboxes(this.checked)" class="accent-amber-400 w-4 h-4 cursor-pointer" />
+          </label>
+        </div>
+
+        <!-- PROTOCOLO DE SALA -->
+        <div class="glass-card rounded-3xl p-5 border-emerald-500/30 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-black uppercase tracking-wider text-zinc-300 flex items-center gap-1.5"><span>📢</span> Protocolo de Sala (Locutor)</h2>
+            <button onclick="repeatLastAnnouncement()" class="text-[11px] text-zinc-400 hover:text-white underline cursor-pointer">🔁 Repetir aviso</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button onclick="announceLineaClaimed()" class="py-3.5 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm uppercase tracking-wide shadow-lg border border-emerald-400/40 transition cursor-pointer flex flex-col items-center justify-center gap-0.5">
+              <span>🔔 ¡HAN CANTADO LÍNEA!</span>
+              <span class="text-[10px] font-semibold text-emerald-100 opacity-90">Detener y comprobar</span>
+            </button>
+            <button onclick="announceBingoClaimed()" class="py-3.5 px-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-xs sm:text-sm uppercase tracking-wide shadow-lg border border-amber-200/60 transition cursor-pointer flex flex-col items-center justify-center gap-0.5">
+              <span>🏆 ¡HAN CANTADO BINGO!</span>
+              <span class="text-[10px] font-bold text-zinc-900 opacity-90">Detener y comprobar</span>
+            </button>
+          </div>
+
+          <div id="verify-linea-panel" class="hidden rounded-2xl bg-emerald-950/70 border-2 border-emerald-400 p-3.5 space-y-2.5 animate-ball">
+            <div class="text-xs font-black uppercase text-emerald-300 flex items-center justify-between">
+              <span>🔍 Verificando LÍNEA...</span>
+              <span class="font-mono-code text-white" id="verify-linea-prize-tag">10,00 €</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="confirmLineaCorrect()" class="py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black text-xs uppercase cursor-pointer">✅ LÍNEA CORRECTA</button>
+              <button onclick="rejectLineaIncorrect()" class="py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-black text-xs uppercase cursor-pointer">❌ INCORRECTA</button>
+            </div>
+          </div>
+
+          <div id="verify-bingo-panel" class="hidden rounded-2xl bg-amber-950/80 border-2 border-amber-400 p-3.5 space-y-2.5 animate-ball">
+            <div class="text-xs font-black uppercase text-amber-300 flex items-center justify-between">
+              <span>🔍 Verificando BINGO...</span>
+              <span class="font-mono-code text-white" id="verify-bingo-prize-tag">26,00 €</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="confirmBingoCorrect()" class="py-2.5 px-3 rounded-xl gold-gradient text-zinc-950 font-black text-xs uppercase cursor-pointer">🎉 BINGO CORRECTO</button>
+              <button onclick="rejectBingoIncorrect()" class="py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-black text-xs uppercase cursor-pointer">❌ INCORRECTO</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TABLERO 1-90 + COMPROBADOR -->
+      <div class="lg:col-span-7 space-y-4">
+        <div class="glass-card rounded-3xl p-4 sm:p-5 border-zinc-800">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="text-sm font-black uppercase tracking-wider text-zinc-200 flex items-center gap-2"><span>📋</span> Panel Oficial de Control (1 – 90)</h2>
+            <div class="flex items-center gap-3 text-[11px]">
+              <span class="flex items-center gap-1 text-zinc-400"><span class="w-2.5 h-2.5 rounded-sm bg-zinc-900 border border-zinc-700 inline-block"></span> Pendiente</span>
+              <span class="flex items-center gap-1 text-emerald-300"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> Cantado</span>
+              <span class="flex items-center gap-1 text-amber-300"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span> Última bola</span>
+            </div>
+          </div>
+          <div id="master-board-grid" class="grid grid-cols-10 gap-1.5 sm:gap-2"></div>
+        </div>
+
+        <div class="glass-card rounded-3xl p-4 sm:p-5 border-zinc-800 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-black uppercase tracking-wider text-amber-300">🔎 Comprobador Oficial de Cartones</h3>
+              <p class="text-[11px] text-zinc-400">Introduce el número de serie de un cartón de muestra (ej: #001)</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="input-verify-serial" type="text" placeholder="Ej: #001" class="w-28 bg-zinc-950 border border-zinc-700 focus:border-amber-400 focus:outline-none rounded-xl px-3 py-2 text-xs font-mono-code font-bold text-white uppercase" />
+              <button onclick="checkTicketBySerial()" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-xs font-black text-white uppercase cursor-pointer">Comprobar</button>
+            </div>
+          </div>
+          <div id="serial-check-result" class="hidden rounded-xl p-3 text-xs font-semibold"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CARTONES DE MUESTRA -->
+    <section class="glass-card rounded-3xl p-4 sm:p-6 border-zinc-800 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-black uppercase tracking-tight text-white flex items-center gap-2"><span>🎟️</span> Cartones de Muestra en Sala</h2>
+          <p class="text-xs text-zinc-400">Precio unitario actual: <span id="sample-unit-price-text" class="text-amber-300 font-bold">2,00 €</span> por cartón.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <label class="flex items-center gap-2 bg-zinc-950 px-3 py-2 rounded-xl border border-zinc-800 text-xs cursor-pointer">
+            <input id="chk-auto-mark" type="checkbox" checked onchange="renderSampleTickets()" class="accent-emerald-500 w-4 h-4 cursor-pointer" />
+            <span class="font-semibold text-zinc-300">Marcado automático</span>
+          </label>
+          <div class="flex items-center gap-1.5 bg-zinc-950 px-3 py-1.5 rounded-xl border border-zinc-800 text-xs">
+            <span class="text-zinc-400 font-semibold">Cartones muestra:</span>
+            <select id="select-sample-count" onchange="changeSampleTicketCount(this.value)" class="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 font-mono-code font-bold text-amber-300 focus:outline-none cursor-pointer">
+              <option value="2">2 cartones</option>
+              <option value="4" selected>4 cartones</option>
+              <option value="6">6 cartones</option>
+              <option value="8">8 cartones</option>
+              <option value="12">12 cartones</option>
+            </select>
+          </div>
+          <button onclick="regenerateSampleTickets()" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-black uppercase tracking-wider transition cursor-pointer">🔀 Nuevos Cartones</button>
+        </div>
+      </div>
+      <div id="sample-tickets-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+  </main>
+
+  <!-- MODAL: EDITOR DE MOTES -->
+  <div id="modal-nicknames" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="glass-card max-w-3xl w-full rounded-3xl p-6 border-amber-500/40 space-y-4 shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-zinc-800 pb-3 shrink-0">
+        <div>
+          <h3 class="text-sm sm:text-base font-black uppercase text-amber-300">✏️ Personalizar Motes del 1 al 90</h3>
+          <p class="text-[11px] text-zinc-400">Edita cualquier número o pega tu propia lista (ej. <code>28 Alicante</code>, <code>85 La palmera</code>).</p>
+        </div>
+        <button onclick="closeNicknamesModal()" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-300 hover:text-white text-xs font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="bg-zinc-950/90 border border-zinc-800 rounded-2xl p-3 space-y-2 shrink-0">
+        <label class="block text-[11px] font-bold text-amber-200">📋 Pegar lista rápida (una línea por número):</label>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <textarea id="bulk-nicknames-input" rows="2" placeholder="01 El Galán&#10;28 Alicante&#10;85 La Palmera" class="flex-1 bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400"></textarea>
+          <button onclick="importBulkNicknames()" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-black uppercase cursor-pointer shrink-0">Aplicar Lista</button>
+        </div>
+      </div>
+      <div id="nicknames-editor-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 overflow-y-auto pr-1 flex-1"></div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-zinc-800 shrink-0">
+        <button onclick="resetDefaultNicknames()" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-bold uppercase cursor-pointer">↺ Restaurar Alicante</button>
+        <div class="flex gap-2">
+          <button onclick="closeNicknamesModal()" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold uppercase cursor-pointer">Cancelar</button>
+          <button onclick="saveCustomNicknames()" class="px-5 py-2 rounded-xl gold-gradient text-zinc-950 text-xs font-black uppercase cursor-pointer">💾 Guardar Motes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: VOZ -->
+  <div id="modal-voice" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="glass-card max-w-md w-full rounded-3xl p-6 border-amber-500/40 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+        <h3 class="text-sm font-black uppercase text-amber-300">🎙️ Cabina de Locución Profesional</h3>
+        <button onclick="closeVoiceSettingsModal()" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-300 hover:text-white text-xs font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-zinc-400 font-bold uppercase mb-1">Voz en Español:</label>
+          <select id="voice-select" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white focus:outline-none"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-zinc-400 font-bold uppercase mb-1">Velocidad: <span id="voice-rate-lbl" class="text-amber-300">1.0x</span></label>
+            <input id="voice-rate" type="range" min="0.7" max="1.3" step="0.05" value="1.0" oninput="document.getElementById('voice-rate-lbl').textContent = this.value + 'x'" class="w-full accent-amber-400" />
+          </div>
+          <div>
+            <label class="block text-zinc-400 font-bold uppercase mb-1">Tono: <span id="voice-pitch-lbl" class="text-amber-300">1.0</span></label>
+            <input id="voice-pitch" type="range" min="0.7" max="1.3" step="0.05" value="1.0" oninput="document.getElementById('voice-pitch-lbl').textContent = this.value" class="w-full accent-amber-400" />
+          </div>
+        </div>
+        <label class="flex items-center gap-2 pt-1 cursor-pointer">
+          <input id="chk-classic-rhymes-modal" type="checkbox" checked onchange="syncRhymeCheckboxes(this.checked)" class="accent-amber-400 w-4 h-4" />
+          <span class="text-zinc-300 font-semibold">Cantar motes personalizados al sacar cada bola</span>
+        </label>
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button onclick="testAnnouncerVoice()" class="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs uppercase cursor-pointer">🔊 Probar Voz</button>
+        <button onclick="closeVoiceSettingsModal()" class="flex-1 py-2.5 rounded-xl gold-gradient text-zinc-950 font-black text-xs uppercase cursor-pointer">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NUEVA PARTIDA -->
+  <div id="modal-new-game" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="glass-card max-w-md w-full rounded-3xl p-6 border-red-500/40 space-y-4 shadow-2xl text-center">
+      <div class="text-4xl">🎱</div>
+      <h3 class="text-base font-black uppercase text-white">¿Iniciar Nueva Partida de Bingo?</h3>
+      <p class="text-xs text-zinc-400">Se devolverán las 90 bolas al bombo y se reiniciarán los estados de Línea y Bingo.</p>
+      <div class="grid grid-cols-2 gap-2.5 pt-2">
+        <button onclick="resetGame(false)" class="py-3 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-black text-xs uppercase cursor-pointer">Mantener Cartones</button>
+        <button onclick="resetGame(true)" class="py-3 px-3 rounded-xl gold-gradient text-zinc-950 font-black text-xs uppercase cursor-pointer">Cartones Nuevos</button>
+      </div>
+      <button onclick="closeNewGameModal()" class="text-xs text-zinc-500 hover:text-zinc-300 underline cursor-pointer">Cancelar</button>
+    </div>
+  </div>
+
+  <script>
+    let remainingBalls = [];
+    let drawnBalls = [];
+    let autoDrawTimer = null;
+    let isAutoDrawing = false;
+    let autoSpeedSeconds = 4;
+
+    let lineaAwarded = false;
+    let bingoAwarded = false;
+    let lastAnnouncementText = "Bienvenidos a la Gran Sala de Bingo Royal. ¡Mucha suerte a todos!";
+
+    // Economía libre sin mínimos
+    let calcMode = 'qty'; // 'qty' | 'total'
+    let ticketPrice = 2.00;
+    let ticketsSold = 20;
+    let totalCollected = 40.00;
+    let pctLinea = 25;
+    let pctBingo = 65;
+    let pctHouse = 10;
+
+    let sampleTickets = [];
+    let manualMarks = {};
+
+    let audioCtx = null;
+    let sfxEnabled = true;
+    let spanishVoices = [];
+
+    const DEFAULT_ALICANTE_MOTE_NAMES = {
+      1:"El galán",2:"El patito",3:"San Cono",4:"La cama",5:"El gato",6:"El corazón",7:"La luna",8:"La dama",9:"El arroyo",10:"La rosa",
+      11:"El clavel",12:"El soldado",13:"San Antonio",14:"Las cerezas",15:"La niña bonita",16:"La Virgen del Carmen",17:"El navío",18:"El ramillete",19:"San José",20:"La fiesta",
+      21:"La mujer",22:"Los dos patitos",23:"El melón",24:"El caballo",25:"Navidad",26:"El pollo",27:"El peine",28:"Alicante",29:"San Pedro",30:"El león",
+      31:"La luz",32:"La bomba",33:"La edad de Cristo",34:"La cabeza",35:"El pajarito",36:"La sala",37:"El dentista",38:"El perro",39:"El toro",40:"La campana",
+      41:"El cuchillo",42:"La estrella",43:"La corona",44:"La cárcel",45:"El tambor",46:"El sombrero",47:"El mundo",48:"El muerto que habla",49:"La carne",50:"El pan",
+      51:"La cabra",52:"El tomate",53:"El pimiento",54:"La vaca",55:"Los gallegos",56:"La lechuga",57:"La zanahoria",58:"Los limones",59:"El canario",60:"La virgen",
+      61:"La pipa",62:"La inundación",63:"El arroz",64:"La casa",65:"El cazador",66:"Las monjas",67:"El fraile",68:"El rosario",69:"Al revés",70:"El albaricoque",
+      71:"El maestro",72:"La sorpresa",73:"El conejo",74:"La escalera",75:"Los besos",76:"El agua",77:"Las banderas",78:"El abejorro",79:"El ladrón",80:"La lavandera",
+      81:"Las flores",82:"El jarro",83:"La dama y el niño",84:"La iglesia",85:"La palmera",86:"El humo",87:"El pescado",88:"Las calabazas",89:"La rata",90:"El abuelo"
+    };
+
+    let customMotes = loadStoredNicknames();
+
+    function loadStoredNicknames() {
+      try {
+        const saved = localStorage.getItem('bingo_custom_motes_90');
+        if (saved) return { ...DEFAULT_ALICANTE_MOTE_NAMES, ...JSON.parse(saved) };
+      } catch (e) {}
+      return { ...DEFAULT_ALICANTE_MOTE_NAMES };
+    }
+
+    function openNicknamesModal() {
+      const grid = document.getElementById('nicknames-editor-grid');
+      let html = '';
+      for (let i = 1; i <= 90; i++) {
+        const val = (customMotes[i] || '').replace(/"/g, '&quot;');
+        html += `<div class="flex items-center gap-2 bg-zinc-950/80 border border-zinc-800 rounded-xl px-2.5 py-1.5"><span class="w-7 text-right font-mono-code font-black text-xs text-amber-400 shrink-0">${String(i).padStart(2,'0')}</span><input type="text" id="mote-input-${i}" value="${val}" class="w-full bg-transparent text-xs text-white focus:outline-none" /></div>`;
+      }
+      grid.innerHTML = html;
+      document.getElementById('bulk-nicknames-input').value = '';
+      const m = document.getElementById('modal-nicknames');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeNicknamesModal() {
+      const m = document.getElementById('modal-nicknames');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    function importBulkNicknames() {
+      const lines = document.getElementById('bulk-nicknames-input').value.split(/\r?\n/);
+      let count = 0;
+      lines.forEach(line => {
+        const match = line.trim().match(/^0?([1-9]|[1-8][0-9]|90)\s*[-:.)]?\s+(.+)$/);
+        if (match) {
+          const el = document.getElementById(`mote-input-${parseInt(match[1],10)}`);
+          if (el && match[2].trim()) { el.value = match[2].trim(); count++; }
+        }
+      });
+      if (count > 0) alert(`Se cargaron ${count} motes. Pulsa "Guardar Motes".`);
+    }
+    function saveCustomNicknames() {
+      for (let i = 1; i <= 90; i++) {
+        const el = document.getElementById(`mote-input-${i}`);
+        if (el) customMotes[i] = el.value.trim();
+      }
+      localStorage.setItem('bingo_custom_motes_90', JSON.stringify(customMotes));
+      refreshAllMoteDisplays();
+      closeNicknamesModal();
+    }
+    function resetDefaultNicknames() {
+      customMotes = { ...DEFAULT_ALICANTE_MOTE_NAMES };
+      localStorage.removeItem('bingo_custom_motes_90');
+      openNicknamesModal();
+      refreshAllMoteDisplays();
+    }
+    function refreshAllMoteDisplays() {
+      for (let i = 1; i <= 90; i++) {
+        const cell = document.getElementById(`board-num-${i}`);
+        const name = customMotes[i] || '';
+        if (cell) {
+          cell.title = `${i} · ${name}`;
+          const spans = cell.querySelectorAll('span');
+          if (spans[1]) spans[1].textContent = name;
+        }
+      }
+      if (drawnBalls.length > 0) {
+        document.getElementById('current-ball-nickname').textContent = customMotes[drawnBalls[drawnBalls.length - 1]] || '';
+        updateRecentBallsStrip();
+      }
+    }
+    function syncRhymeCheckboxes(checked) {
+      ['chk-classic-rhymes','chk-classic-rhymes-modal'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.checked = checked;
+      });
+    }
+
+    // ==========================================
+    // CÁLCULO LIBRE SIN MÍNIMOS Y REAJUSTE AUTO
+    // ==========================================
+    function formatEuros(amount) {
+      const safe = isFinite(amount) ? Math.max(0, amount) : 0;
+      return safe.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+    }
+    function formatEurosSpeech(amount) {
+      const safe = isFinite(amount) ? Math.max(0, amount) : 0;
+      const euros = Math.floor(safe);
+      const cents = Math.round((safe - euros) * 100);
+      return cents === 0 ? `${euros} ${euros === 1 ? 'euro' : 'euros'}` : `${euros} ${euros === 1 ? 'euro' : 'euros'} con ${cents} céntimos`;
+    }
+
+    function setCalcMode(mode) {
+      calcMode = mode;
+      const bQty = document.getElementById('mode-btn-qty');
+      const bTot = document.getElementById('mode-btn-total');
+      if (mode === 'qty') {
+        bQty.className = 'px-3 py-1.5 rounded-lg font-black uppercase bg-amber-500 text-zinc-950 cursor-pointer transition';
+        bTot.className = 'px-3 py-1.5 rounded-lg font-bold uppercase text-zinc-400 hover:text-white cursor-pointer transition';
+      } else {
+        bTot.className = 'px-3 py-1.5 rounded-lg font-black uppercase bg-amber-500 text-zinc-950 cursor-pointer transition';
+        bQty.className = 'px-3 py-1.5 rounded-lg font-bold uppercase text-zinc-400 hover:text-white cursor-pointer transition';
+      }
+    }
+
+    function onPriceOrQtyChange() {
+      calcMode = 'qty';
+      setCalcMode('qty');
+      const p = parseFloat(document.getElementById('input-ticket-price').value);
+      const q = parseFloat(document.getElementById('input-tickets-sold').value);
+      ticketPrice = (!isNaN(p) && p >= 0) ? p : 0;
+      ticketsSold = (!isNaN(q) && q >= 0) ? q : 0;
+      totalCollected = ticketPrice * ticketsSold;
+      document.getElementById('input-total-money').value = totalCollected.toFixed(2);
+      updatePrizeUI();
+    }
+
+    function onTotalMoneyChange() {
+      calcMode = 'total';
+      setCalcMode('total');
+      const t = parseFloat(document.getElementById('input-total-money').value);
+      const p = parseFloat(document.getElementById('input-ticket-price').value);
+      totalCollected = (!isNaN(t) && t >= 0) ? t : 0;
+      ticketPrice = (!isNaN(p) && p >= 0) ? p : 0;
+      if (ticketPrice > 0) {
+        ticketsSold = Math.round((totalCollected / ticketPrice) * 100) / 100;
+        document.getElementById('input-tickets-sold').value = ticketsSold;
+      }
+      updatePrizeUI();
+    }
+
+    function onPctChange(changed) {
+      let l = parseFloat(document.getElementById('input-pct-linea').value);
+      let b = parseFloat(document.getElementById('input-pct-bingo').value);
+      let h = parseFloat(document.getElementById('input-pct-house').value);
+      l = (!isNaN(l) && l >= 0) ? Math.min(100, l) : 0;
+      b = (!isNaN(b) && b >= 0) ? Math.min(100, b) : 0;
+      h = (!isNaN(h) && h >= 0) ? Math.min(100, h) : 0;
+
+      // Reajuste automático para que sume siempre 100%
+      if (changed === 'linea') {
+        const rem = Math.max(0, 100 - l - h);
+        b = Math.round(rem * 100) / 100;
+        if (l + h > 100) h = Math.max(0, Math.round((100 - l) * 100) / 100);
+        document.getElementById('input-pct-bingo').value = b;
+        document.getElementById('input-pct-house').value = h;
+      } else if (changed === 'bingo') {
+        const rem = Math.max(0, 100 - b - h);
+        l = Math.round(rem * 100) / 100;
+        if (b + h > 100) h = Math.max(0, Math.round((100 - b) * 100) / 100);
+        document.getElementById('input-pct-linea').value = l;
+        document.getElementById('input-pct-house').value = h;
+      } else if (changed === 'house') {
+        const prevLB = l + b;
+        const targetLB = Math.max(0, 100 - h);
+        if (prevLB > 0) {
+          l = Math.round((l / prevLB) * targetLB * 100) / 100;
+          b = Math.round((targetLB - l) * 100) / 100;
+        } else {
+          l = 0; b = targetLB;
+        }
+        document.getElementById('input-pct-linea').value = l;
+        document.getElementById('input-pct-bingo').value = b;
+      }
+
+      pctLinea = l; pctBingo = b; pctHouse = h;
+      updatePrizeUI();
+    }
+
+    function setQuickPrice(price) {
+      document.getElementById('input-ticket-price').value = price;
+      if (calcMode === 'total') onTotalMoneyChange();
+      else onPriceOrQtyChange();
+    }
+
+    function adjustSoldTickets(delta) {
+      const input = document.getElementById('input-tickets-sold');
+      const next = Math.max(0, (parseFloat(input.value) || 0) + delta);
+      input.value = next;
+      onPriceOrQtyChange();
+    }
+
+    function getPrizeValues() {
+      const total = totalCollected;
+      const lineaPrize = (total * pctLinea) / 100;
+      const bingoPrize = (total * pctBingo) / 100;
+      const houseCut = (total * pctHouse) / 100;
+      return { total, lineaPrize, bingoPrize, houseCut };
+    }
+
+    function updatePrizeUI() {
+      const { total, lineaPrize, bingoPrize, houseCut } = getPrizeValues();
+      document.getElementById('display-total-collected').textContent = formatEuros(total);
+      document.getElementById('display-price-breakdown').textContent = `${ticketsSold} × ${formatEuros(ticketPrice)} / cartón`;
+      document.getElementById('badge-sold-count').textContent = `${ticketsSold} cartones`;
+      document.getElementById('display-house-cut').textContent = formatEuros(houseCut);
+      document.getElementById('display-prize-linea').textContent = formatEuros(lineaPrize);
+      document.getElementById('display-prize-bingo').textContent = formatEuros(bingoPrize);
+      document.getElementById('pct-linea-lbl').textContent = pctLinea;
+      document.getElementById('pct-bingo-lbl').textContent = pctBingo;
+      document.getElementById('pct-house-lbl').textContent = pctHouse;
+      document.getElementById('pct-linea-euro-hint').textContent = formatEuros(lineaPrize);
+      document.getElementById('pct-bingo-euro-hint').textContent = formatEuros(bingoPrize);
+      document.getElementById('pct-house-euro-hint').textContent = formatEuros(houseCut);
+      document.getElementById('verify-linea-prize-tag').textContent = formatEuros(lineaPrize);
+      document.getElementById('verify-bingo-prize-tag').textContent = formatEuros(bingoPrize);
+      document.getElementById('sample-unit-price-text').textContent = formatEuros(ticketPrice);
+
+      const sum = Math.round((pctLinea + pctBingo + pctHouse) * 100) / 100;
+      const sumBadge = document.getElementById('pct-sum-badge');
+      sumBadge.textContent = `${sum}%`;
+      sumBadge.className = sum === 100 ? 'font-bold text-emerald-400' : 'font-bold text-red-400';
+
+      renderSampleTickets();
+    }
+
+    // ==========================================
+    // VOZ Y SONIDO
+    // ==========================================
+    function initVoices() {
+      if (!('speechSynthesis' in window)) return;
+      const all = window.speechSynthesis.getVoices();
+      spanishVoices = all.filter(v => v.lang.toLowerCase().startsWith('es'));
+      const select = document.getElementById('voice-select');
+      if (!select) return;
+      const list = spanishVoices.length ? spanishVoices : all;
+      select.innerHTML = list.map((v, idx) => `<option value="${idx}">${v.name} (${v.lang})</option>`).join('');
+    }
+    function speakText(text, interrupt = true) {
+      lastAnnouncementText = text;
+      document.getElementById('announcer-subtitle').textContent = text;
+      if (!('speechSynthesis' in window)) return;
+      if (interrupt) window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      const select = document.getElementById('voice-select');
+      const all = window.speechSynthesis.getVoices();
+      const list = spanishVoices.length ? spanishVoices : all;
+      if (select && list[select.value]) { utter.voice = list[select.value]; utter.lang = list[select.value].lang; }
+      else utter.lang = 'es-ES';
+      utter.rate = parseFloat(document.getElementById('voice-rate')?.value || 1.0);
+      utter.pitch = parseFloat(document.getElementById('voice-pitch')?.value || 1.0);
+      window.speechSynthesis.speak(utter);
+    }
+    function repeatLastAnnouncement() { speakText(lastAnnouncementText, true); }
+    function testAnnouncerVoice() { playSalaChime('attention'); setTimeout(() => speakText("Bienvenidos a la Gran Sala de Bingo Royal. ¡Mucha suerte a todos!"), 350); }
+    function ensureAudioContext() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function toggleSoundEffects() {
+      sfxEnabled = !sfxEnabled;
+      document.getElementById('sfx-label').textContent = sfxEnabled ? 'Sonido ON' : 'Sonido OFF';
+    }
+    function playSalaChime(type = 'ball') {
+      if (!sfxEnabled) return;
+      ensureAudioContext();
+      const now = audioCtx.currentTime;
+      if (type === 'ball') {
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(520, now); osc.frequency.exponentialRampToValueAtTime(880, now + 0.09);
+        g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(g); g.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.15);
+      } else if (type === 'attention') {
+        [659.25, 523.25].forEach((f, i) => {
+          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+          osc.type = 'sine'; osc.frequency.setValueAtTime(f, now + i * 0.28);
+          g.gain.setValueAtTime(0.26, now + i * 0.28); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.28 + 0.65);
+          osc.connect(g); g.connect(audioCtx.destination); osc.start(now + i * 0.28); osc.stop(now + i * 0.28 + 0.7);
+        });
+      } else if (type === 'win') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(f, now + i * 0.13);
+          g.gain.setValueAtTime(0.25, now + i * 0.13); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.13 + 0.55);
+          osc.connect(g); g.connect(audioCtx.destination); osc.start(now + i * 0.13); osc.stop(now + i * 0.13 + 0.6);
+        });
+      } else if (type === 'error') {
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(220, now); osc.frequency.linearRampToValueAtTime(165, now + 0.35);
+        g.gain.setValueAtTime(0.16, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+        osc.connect(g); g.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.4);
+      }
+    }
+
+    // ==========================================
+    // TABLERO Y SORTEO
+    // ==========================================
+    function buildMasterBoard() {
+      const grid = document.getElementById('master-board-grid');
+      let html = '';
+      for (let i = 1; i <= 90; i++) {
+        const name = customMotes[i] || '';
+        html += `<div id="board-num-${i}" title="${i} · ${name}" class="rounded-xl bg-zinc-900/90 border border-zinc-800 p-1 min-h-[46px] sm:min-h-[52px] flex flex-col items-center justify-center text-zinc-500 transition-all duration-200 select-none overflow-hidden"><span class="text-xs sm:text-sm font-mono-code font-black leading-none">${i}</span><span class="text-[8px] sm:text-[9px] font-semibold leading-tight text-center truncate w-full opacity-80 mt-0.5">${name}</span></div>`;
+      }
+      grid.innerHTML = html;
+    }
+
+    function resetBombsOnly() {
+      remainingBalls = Array.from({length: 90}, (_, i) => i + 1);
+      drawnBalls = []; manualMarks = {}; lineaAwarded = false; bingoAwarded = false;
+      document.getElementById('drawn-count').textContent = '0';
+      document.getElementById('remaining-count').textContent = '90';
+      document.getElementById('current-ball-number').textContent = '--';
+      document.getElementById('current-ball-nickname').textContent = 'SIN BOLA';
+      document.getElementById('current-ball-sub').textContent = 'ESPERANDO';
+      document.getElementById('recent-balls-strip').innerHTML = `<span class="text-xs text-zinc-600 italic">Aún no ha salido ninguna bola</span>`;
+      document.getElementById('verify-linea-panel').classList.add('hidden');
+      document.getElementById('verify-bingo-panel').classList.add('hidden');
+      document.getElementById('status-linea-badge').textContent = 'EN JUEGO';
+      document.getElementById('status-linea-badge').className = 'px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+      document.getElementById('status-bingo-badge').textContent = 'EN JUEGO';
+      document.getElementById('status-bingo-badge').className = 'px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      document.getElementById('room-status-pill').textContent = 'SALA ABIERTA';
+      document.getElementById('room-status-pill').className = 'px-2.5 py-0.5 rounded-full text-[11px] font-mono-code font-bold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+      for (let i = 1; i <= 90; i++) {
+        const c = document.getElementById(`board-num-${i}`);
+        if (c) c.className = 'rounded-xl bg-zinc-900/90 border border-zinc-800 p-1 min-h-[46px] sm:min-h-[52px] flex flex-col items-center justify-center text-zinc-500 transition-all duration-200 select-none overflow-hidden';
+      }
+    }
+
+    function drawNextBall() {
+      if (bingoAwarded) { speakText("El bingo ya ha sido premiado. Pulsa Nueva Partida."); return; }
+      if (remainingBalls.length === 0) { stopAutoDraw(); speakText("Han salido las noventa bolas. Fin del sorteo."); return; }
+      if (drawnBalls.length > 0) {
+        const prev = document.getElementById(`board-num-${drawnBalls[drawnBalls.length - 1]}`);
+        if (prev) prev.className = 'rounded-xl border p-1 min-h-[46px] sm:min-h-[52px] flex flex-col items-center justify-center transition-all duration-200 select-none overflow-hidden board-cell-active';
+      }
+      const ball = remainingBalls.splice(Math.floor(Math.random() * remainingBalls.length), 1)[0];
+      drawnBalls.push(ball);
+      playSalaChime('ball');
+      const w = document.getElementById('current-ball-wrapper');
+      w.classList.remove('animate-ball'); void w.offsetWidth; w.classList.add('animate-ball');
+      const name = customMotes[ball] || '';
+      document.getElementById('current-ball-number').textContent = ball;
+      document.getElementById('current-ball-nickname').textContent = name;
+      document.getElementById('current-ball-sub').textContent = `BOLA #${drawnBalls.length}`;
+      document.getElementById('drawn-count').textContent = drawnBalls.length;
+      document.getElementById('remaining-count').textContent = remainingBalls.length;
+      const cell = document.getElementById(`board-num-${ball}`);
+      if (cell) cell.className = 'rounded-xl border p-1 min-h-[46px] sm:min-h-[52px] flex flex-col items-center justify-center transition-all duration-200 select-none overflow-hidden board-cell-last';
+      updateRecentBallsStrip();
+      renderSampleTickets();
+      const useRhymes = document.getElementById('chk-classic-rhymes')?.checked;
+      speakText(`${ball < 10 ? '¡El ' + ball : '¡El número ' + ball}${(useRhymes && name) ? ', ' + name + '.' : '.'}`, true);
+    }
+
+    function updateRecentBallsStrip() {
+      const lastSix = drawnBalls.slice(-6).reverse();
+      document.getElementById('recent-balls-strip').innerHTML = lastSix.map((num, i) => `
+        <div title="${num} · ${customMotes[num] || ''}" class="flex flex-col items-center shrink-0 min-w-[54px]">
+          <div class="w-9 h-9 rounded-full flex items-center justify-center font-mono-code font-black text-xs ${i === 0 ? 'gold-gradient text-zinc-950 ring-2 ring-amber-200 scale-105' : 'bg-zinc-800 text-zinc-200 border border-zinc-700'}">${num}</div>
+          <span class="text-[9px] font-bold ${i === 0 ? 'text-amber-300' : 'text-zinc-400'} truncate max-w-[60px] mt-1">${customMotes[num] || ''}</span>
+        </div>`).join('');
+    }
+
+    function toggleAutoDraw() { isAutoDrawing ? stopAutoDraw() : startAutoDraw(); }
+    function startAutoDraw() {
+      if (bingoAwarded || remainingBalls.length === 0) return;
+      isAutoDrawing = true;
+      document.getElementById('auto-draw-icon').textContent = '⏸️';
+      document.getElementById('auto-draw-text').textContent = `PAUSAR (${autoSpeedSeconds}s)`;
+      document.getElementById('btn-auto-draw').className = 'py-3.5 px-4 rounded-2xl bg-amber-500/20 border-2 border-amber-400 text-amber-300 font-black text-sm uppercase tracking-wider transition cursor-pointer flex items-center justify-center gap-2';
+      drawNextBall();
+      autoDrawTimer = setInterval(() => { if (isAutoDrawing) drawNextBall(); }, autoSpeedSeconds * 1000);
+    }
+    function stopAutoDraw() {
+      isAutoDrawing = false;
+      if (autoDrawTimer) { clearInterval(autoDrawTimer); autoDrawTimer = null; }
+      document.getElementById('auto-draw-icon').textContent = '▶️';
+      document.getElementById('auto-draw-text').textContent = `AUTO (${autoSpeedSeconds}s)`;
+      document.getElementById('btn-auto-draw').className = 'py-3.5 px-4 rounded-2xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-white font-black text-sm uppercase tracking-wider transition cursor-pointer flex items-center justify-center gap-2';
+    }
+    function updateAutoSpeedLabel(val) {
+      autoSpeedSeconds = parseInt(val, 10) || 4;
+      document.getElementById('auto-speed-val').textContent = `${autoSpeedSeconds}s`;
+      if (isAutoDrawing) { stopAutoDraw(); startAutoDraw(); } else document.getElementById('auto-draw-text').textContent = `AUTO (${autoSpeedSeconds}s)`;
+    }
+
+    // Protocolo Línea / Bingo
+    function announceLineaClaimed() {
+      if (lineaAwarded) { speakText("La línea ya fue premiada. Continuamos para bingo."); return; }
+      stopAutoDraw(); playSalaChime('attention');
+      document.getElementById('verify-bingo-panel').classList.add('hidden');
+      document.getElementById('verify-linea-panel').classList.remove('hidden');
+      setTimeout(() => speakText("¡Atención sala! Han cantado línea. Detenemos el sorteo para comprobar."), 420);
+    }
+    function confirmLineaCorrect() {
+      lineaAwarded = true;
+      document.getElementById('verify-linea-panel').classList.add('hidden');
+      document.getElementById('status-linea-badge').textContent = '✅ PAGADA';
+      document.getElementById('status-linea-badge').className = 'px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-zinc-800 text-zinc-400 border border-zinc-700';
+      playSalaChime('win');
+      setTimeout(() => speakText(`¡Línea correcta! Premio de ${formatEurosSpeech(getPrizeValues().lineaPrize)}. Continuamos para bingo.`), 450);
+    }
+    function rejectLineaIncorrect() {
+      document.getElementById('verify-linea-panel').classList.add('hidden'); playSalaChime('error');
+      setTimeout(() => speakText("La línea no es correcta. Continuamos para línea."), 300);
+    }
+    function announceBingoClaimed() {
+      stopAutoDraw(); playSalaChime('attention');
+      document.getElementById('verify-linea-panel').classList.add('hidden');
+      document.getElementById('verify-bingo-panel').classList.remove('hidden');
+      setTimeout(() => speakText("¡Atención sala! Han cantado bingo. Detenemos el sorteo para comprobar."), 420);
+    }
+    function confirmBingoCorrect() {
+      bingoAwarded = true; stopAutoDraw();
+      document.getElementById('verify-bingo-panel').classList.add('hidden');
+      document.getElementById('status-bingo-badge').textContent = '🏆 ¡BINGO GANADO!';
+      document.getElementById('status-bingo-badge').className = 'px-2 py-0.5 rounded-full text-[10px] font-black uppercase gold-gradient text-zinc-950';
+      playSalaChime('win'); launchConfetti();
+      setTimeout(() => speakText(`¡Bingo correcto! Enhorabuena al ganador del premio de ${formatEurosSpeech(getPrizeValues().bingoPrize)}.`), 500);
+    }
+    function rejectBingoIncorrect() {
+      document.getElementById('verify-bingo-panel').classList.add('hidden'); playSalaChime('error');
+      setTimeout(() => speakText("El bingo no es correcto. Continuamos para bingo."), 300);
+    }
+
+    // Cartones
+    function generateAuthenticSpanishTicket(serialNumber) {
+      const colRanges = [[1,9],[10,19],[20,29],[30,39],[40,49],[50,59],[60,69],[70,79],[80,90]];
+      while (true) {
+        const colCounts = new Array(9).fill(1);
+        let rem = 6;
+        while (rem > 0) { const c = Math.floor(Math.random()*9); if (colCounts[c] < 3) { colCounts[c]++; rem--; } }
+        const grid = Array.from({length:3}, () => new Array(9).fill(null));
+        const rowCounts = [0,0,0];
+        const order = [0,1,2,3,4,5,6,7,8].sort((a,b) => colCounts[b]-colCounts[a]);
+        let failed = false;
+        for (const col of order) {
+          const count = colCounts[col], [min, max] = colRanges[col];
+          const pool = Array.from({length: max-min+1}, (_, i) => min+i);
+          const chosen = [];
+          for (let k=0; k<count; k++) chosen.push(pool.splice(Math.floor(Math.random()*pool.length), 1)[0]);
+          chosen.sort((a,b) => a-b);
+          const avail = [0,1,2].filter(r => rowCounts[r] < 5);
+          if (avail.length < count) { failed = true; break; }
+          avail.sort((a,b) => (rowCounts[a]-rowCounts[b]) || (Math.random()-0.5));
+          const rows = avail.slice(0, count).sort((a,b) => a-b);
+          for (let k=0; k<count; k++) { grid[rows[k]][col] = chosen[k]; rowCounts[rows[k]]++; }
+        }
+        if (!failed && rowCounts[0]===5 && rowCounts[1]===5 && rowCounts[2]===5) return { serial: `#${String(serialNumber).padStart(3,'0')}`, grid };
+      }
+    }
+    function generateSampleTickets(count) {
+      sampleTickets = Array.from({length: count}, (_, i) => generateAuthenticSpanishTicket(i+1));
+      renderSampleTickets();
+    }
+    function changeSampleTicketCount(val) { generateSampleTickets(parseInt(val,10)||4); }
+    function regenerateSampleTickets() { manualMarks = {}; generateSampleTickets(parseInt(document.getElementById('select-sample-count').value,10)||4); }
+    function toggleManualCellMark(serial, num) { manualMarks[`${serial}-${num}`] = !manualMarks[`${serial}-${num}`]; renderSampleTickets(); }
+    function renderSampleTickets() {
+      const container = document.getElementById('sample-tickets-container');
+      const autoMark = document.getElementById('chk-auto-mark')?.checked;
+      const latest = drawnBalls.length > 0 ? drawnBalls[drawnBalls.length-1] : null;
+      container.innerHTML = sampleTickets.map(t => {
+        let matched = 0, lines = 0;
+        t.grid.forEach(r => { let rm = 0; r.forEach(n => { if (n!==null && (autoMark ? drawnBalls.includes(n) : !!manualMarks[`${t.serial}-${n}`])) { rm++; matched++; } }); if (rm===5) lines++; });
+        let badge = `<span class="text-[10px] font-mono-code text-zinc-400">${matched}/15 aciertos</span>`;
+        if (matched === 15) badge = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase gold-gradient text-zinc-950 animate-pulse">🏆 ¡TIENE BINGO!</span>`;
+        else if (lines >= 1) badge = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-500 text-zinc-950">🔔 ¡TIENE LÍNEA!</span>`;
+        const cells = t.grid.map(r => r.map(n => {
+          if (n === null) return `<div class="aspect-square rounded-lg bg-zinc-950/70 border border-zinc-800/60 flex items-center justify-center text-zinc-800 text-xs select-none">✦</div>`;
+          const m = autoMark ? drawnBalls.includes(n) : !!manualMarks[`${t.serial}-${n}`];
+          const cls = (autoMark && n===latest) ? 'bg-amber-400 border-amber-200 text-zinc-950 scale-105' : (m ? 'bg-emerald-500 border-emerald-300 text-zinc-950' : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-700 text-zinc-100');
+          return `<button type="button" onclick="toggleManualCellMark('${t.serial}', ${n})" class="aspect-square rounded-lg border font-mono-code font-black text-xs sm:text-sm flex items-center justify-center transition-all cursor-pointer ${cls}">${n}</button>`;
+        }).join('')).join('');
+        return `<div class="rounded-2xl bg-zinc-950/90 border ${matched===15?'border-amber-400':lines>=1?'border-emerald-500/70':'border-zinc-800'} p-3.5 space-y-2.5"><div class="flex items-center justify-between"><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-md bg-zinc-800 text-amber-300 font-mono-code font-black text-xs">CARTÓN ${t.serial}</span><span class="text-[11px] text-zinc-500 font-mono-code">${formatEuros(ticketPrice)}</span></div>${badge}</div><div class="ticket-grid gap-1 sm:gap-1.5">${cells}</div></div>`;
+      }).join('');
+    }
+    function checkTicketBySerial() {
+      let q = document.getElementById('input-verify-serial').value.trim().toUpperCase();
+      const box = document.getElementById('serial-check-result');
+      if (!q) return;
+      if (!q.startsWith('#')) q = '#' + q.padStart(3,'0');
+      const f = sampleTickets.find(t => t.serial === q);
+      box.classList.remove('hidden');
+      if (!f) { box.className = 'rounded-xl p-3 text-xs font-bold bg-red-950/60 border border-red-500/40 text-red-300'; box.textContent = `❌ No se encontró el cartón ${q}.`; return; }
+      let m = 0, l = 0; f.grid.forEach(r => { let rc = 0; r.forEach(n => { if (n!==null && drawnBalls.includes(n)) { rc++; m++; } }); if (rc===5) l++; });
+      if (m===15) { box.className = 'rounded-xl p-3 text-xs font-black bg-amber-500/20 border border-amber-400 text-amber-200'; box.textContent = `🏆 VERIFICADO: ${f.serial} tiene ¡BINGO COMPLETO!`; }
+      else if (l>=1) { box.className = 'rounded-xl p-3 text-xs font-black bg-emerald-500/20 border border-emerald-400 text-emerald-200'; box.textContent = `✅ VERIFICADO: ${f.serial} tiene ¡LÍNEA VÁLIDA! (${m}/15)`; }
+      else { box.className = 'rounded-xl p-3 text-xs font-semibold bg-zinc-900 border border-zinc-700 text-zinc-300'; box.textContent = `ℹ️ ${f.serial}: ${m}/15 aciertos.`; }
+    }
+
+    function openVoiceSettingsModal() { const m = document.getElementById('modal-voice'); m.classList.remove('hidden'); m.classList.add('flex'); }
+    function closeVoiceSettingsModal() { const m = document.getElementById('modal-voice'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function openNewGameModal() { const m = document.getElementById('modal-new-game'); m.classList.remove('hidden'); m.classList.add('flex'); }
+    function closeNewGameModal() { const m = document.getElementById('modal-new-game'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function resetGame(regen) {
+      stopAutoDraw(); resetBombsOnly();
+      if (regen) generateSampleTickets(parseInt(document.getElementById('select-sample-count').value,10)||4);
+      else renderSampleTickets();
+      closeNewGameModal();
+      const { lineaPrize, bingoPrize } = getPrizeValues();
+      speakText(`Nueva partida preparada. Premio de línea: ${formatEurosSpeech(lineaPrize)}. Premio de bingo: ${formatEurosSpeech(bingoPrize)}.`);
+    }
+
+    function launchConfetti() {
+      const c = document.getElementById('confetti-canvas'), ctx = c.getContext('2d');
+      c.width = window.innerWidth; c.height = window.innerHeight; c.classList.remove('hidden');
+      const colors = ['#fde047','#f59e0b','#10b981','#34d399','#ffffff','#fb7185'];
+      const pieces = Array.from({length: 140}, () => ({ x: Math.random()*c.width, y: Math.random()*c.height-c.height, w: 8+Math.random()*8, h: 5+Math.random()*6, color: colors[Math.floor(Math.random()*colors.length)], vy: 2.5+Math.random()*4.5, vx: -1.5+Math.random()*3, rot: Math.random()*360, vrot: -5+Math.random()*10 }));
+      let frames = 0;
+      (function anim() {
+        frames++; ctx.clearRect(0,0,c.width,c.height);
+        pieces.forEach(p => { p.x+=p.vx; p.y+=p.vy; p.rot+=p.vrot; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180); ctx.fillStyle=p.color; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore(); });
+        if (frames < 220) requestAnimationFrame(anim); else c.classList.add('hidden');
+      })();
+    }
+
+    function initApp() {
+      initVoices();
+      if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = initVoices;
+      buildMasterBoard();
+      resetBombsOnly();
+      generateSampleTickets(4);
+      updatePrizeUI();
+    }
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
